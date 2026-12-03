@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <!-- 예전 GitHub Pages 주소로 들어온 방문자를 easy3d.web.app으로 넘긴다(다른 갤러리와 같음). -->
+    <script>(function(){if(location.hostname==='maker-ssam.github.io'){location.replace('https://easy3d.web.app'+location.pathname.replace(/^\/easy3d/,'')+location.search+location.hash);}})();</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script>(function(){var t=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+    <script>(function(){var l=localStorage.getItem('lang')||'ko';document.documentElement.setAttribute('data-lang',l);})();</script>
+    <title data-i18n-en="Gallery 11 - SVG Coloring Plate - Parametric Design Studio for Beginners">갤러리11 - SVG 색칠공부판 - 초보자를 위한 파라메트릭 디자인 스튜디오</title>
+    <link rel="stylesheet" href="../assets/css/core.css">
+    <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/exporters/STLExporter.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/environments/RoomEnvironment.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/loaders/SVGLoader.js"></script>
+    <script src="../assets/js/theme-core.js"></script>
+    <script src="../assets/js/lang-core.js"></script>
+    <script src="../assets/js/core.js"></script>
+    <script src="../assets/js/threemf-core.js"></script>
+    <script type="module" src="../assets/js/manifold-core.js"></script>
+    <style>
+        .color-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+        .color-row span { font-size: 0.9em; color: var(--text-color); }
+        .color-row input[type="color"] { width: 44px; height: 30px; padding: 0; border: 1px solid var(--input-border); border-radius: 4px; cursor: pointer; }
+        .check-row { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+        .check-row label { font-size: 0.95em; }
+        .section-label { font-weight: bold; font-size: 0.95em; margin: 18px 0 10px; padding-top: 12px; border-top: 1px solid var(--panel-border); color: var(--text-color); }
+        .section-label:first-of-type { margin-top: 8px; padding-top: 0; border-top: none; }
+        .align-label { display: block; font-size: 0.9em; color: var(--text-color); margin-bottom: 6px; }
+        .align-row { display: flex; gap: 6px; margin-bottom: 14px; }
+        .align-row button {
+            flex: 1; padding: 6px 0; border: 1px solid var(--input-border); border-radius: 4px;
+            background: var(--input-bg); color: var(--text-color); cursor: pointer; font-size: 0.9em;
+        }
+        .align-row button.active { background: #1e88e5; border-color: #1e88e5; color: #fff; }
+        .fmt-hint { font-size: 0.78em; color: var(--text-muted); margin: 0 0 10px; line-height: 1.5; }
+        .fmt-hint.warn { color: #e65100; }
+        /* 그림 넣기: 원본 | 선화 두 칸. 칸 위에 그림 파일을 끌어다 놓아도 된다. */
+        .drop-zone {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+            border: 2px dashed var(--input-border); border-radius: 8px; padding: 6px; margin-bottom: 8px;
+            background: var(--input-bg);
+        }
+        .drop-zone.over { border-color: #1e88e5; background: rgba(30,136,229,0.08); }
+        .pv-cell { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+        .pv-cell span { font-size: 0.75em; color: var(--text-muted); }
+        .pv-cell canvas { width: 100%; height: auto; max-height: 180px; object-fit: contain; background: #fff; border-radius: 4px; border: 1px solid var(--panel-border); }
+        .pick-row { display: flex; gap: 6px; margin-bottom: 6px; }
+        .pick-row button, .pick-row select {
+            flex: 1; padding: 7px 4px; border: 1px solid var(--input-border); border-radius: 4px;
+            background: var(--input-bg); color: var(--text-color); cursor: pointer; font-size: 0.88em; min-width: 0;
+        }
+        .pick-row button.primary { background: #1e88e5; border-color: #1e88e5; color: #fff; }
+        /* 선으로 쓸 색: 색 칸을 눌러 켜고 끈다 */
+        .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+        .chip {
+            display: flex; align-items: center; gap: 5px; padding: 4px 8px 4px 4px; max-width: 100%;
+            border: 1px solid var(--input-border); border-radius: 14px; background: var(--input-bg);
+            color: var(--text-muted); cursor: pointer; font-size: 0.78em; font-family: monospace;
+        }
+        .chip .sw { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.25); flex: none; }
+        .chip .lb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .chip.active { border-color: #1e88e5; background: rgba(30,136,229,0.12); color: var(--text-color); box-shadow: 0 0 0 1px #1e88e5 inset; }
+    </style>
+    <script data-goatcounter="https://maker-ssam.goatcounter.com/count"
+            async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+    <script type="module">
+        // 갤러리11: SVG 색칠공부판 — SVG 파일의 선·면을 그림(픽셀)으로 바꾸지 않고 모양 그대로 판으로 만든다.
+        // 모두 브라우저 안에서 한다(파일은 어디로도 보내지 않음). 갤러리10(그림 파일 → 선 찾기)과 뒷부분(판·받기)은 같다.
+        //
+        //   1) three.js SVGLoader로 SVG를 읽어 칠(fill)·선(stroke)을 문서 순서대로 늘어놓는다(변환·CSS 클래스 반영).
+        //   2) 칠 = 하위 경로 점들을 fill-rule(nonzero/evenodd) 그대로 CrossSection으로.
+        //      선 = SVGLoader.pointsToStroke가 만든 삼각형들을 'Positive' 규칙으로 합친다
+        //      (삼각형끼리 겹쳐도 2D 합치기에서 하나가 되므로, 갤러리10이 피한 '겹친 면 → STL 결함'이 생기지 않는다).
+        //   3) '선으로 쓸 색'(기본: 어두운 색)으로 칠한 곳은 더하고, 다른 색으로 칠한 곳은 그 아래를 지운다
+        //      (위에 덮어 칠한 흰 면·색 면이 검은 면을 가리는 SVG — 자동 변환한 그림이 흔히 이렇다).
+        //   4) mm로 맞춰 바닥판·테두리와 합친다(갤러리10과 같은 코드).
+        // 쓰지 않은 것(일부러): Potrace·autotrace(GPL-2.0).
+        const shell = ParametricCore.mountEditorShell(document.body, null, {});
+
+        // ---------- 예시 SVG(이 페이지에서 직접 그린 것) ----------
+        const SAMPLES = [
+            {
+                id: 'cat', ko: '고양이(선으로 그림)', en: 'Cat (strokes)',
+                svg: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="#fff"/>
+<g fill="none" stroke="#151515" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+<path d="M112 128 L122 52 L168 98 Q200 88 232 98 L278 52 L288 128 Q296 214 200 236 Q104 214 112 128 Z"/>
+<path d="M136 86 L130 64 M264 86 L270 64"/>
+<ellipse cx="165" cy="148" rx="15" ry="19"/><ellipse cx="235" cy="148" rx="15" ry="19"/>
+<path d="M189 176 L211 176 L200 189 Z"/>
+<path d="M200 189 Q200 203 184 205 M200 189 Q200 203 216 205"/>
+<path d="M150 182 L92 172 M150 194 L94 202 M250 182 L308 172 M250 194 L306 202"/>
+<path d="M60 286 Q200 250 340 286"/>
+<circle cx="352" cy="52" r="22"/><path d="M352 14 L352 22 M352 82 L352 90 M314 52 L322 52 M382 52 L390 52 M325 25 L331 31 M373 73 L379 79 M379 25 L373 31 M331 73 L325 79"/>
+</g>
+<circle cx="167" cy="152" r="6" fill="#151515"/><circle cx="237" cy="152" r="6" fill="#151515"/>
+</svg>`
+            },
+            {
+                id: 'fish', ko: '물고기(면으로 된 선)', en: 'Fish (filled shapes)',
+                // 자동 변환한 SVG처럼: 검은 면 위에 흰 면을 덮어 '선'이 보이게 한 그림 + evenodd 고리
+                svg: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="#fff"/>
+<polygon points="300,150 382,88 382,212" fill="#111"/><polygon points="312,150 373,104 373,196" fill="#fff"/>
+<ellipse cx="190" cy="150" rx="132" ry="78" fill="#111"/><ellipse cx="190" cy="150" rx="125" ry="71" fill="#fff"/>
+<path fill="#111" fill-rule="evenodd" d="M140 82 Q190 18 240 82 Z M152 80 Q190 34 228 80 Z"/>
+<path fill="#111" d="M150 92 Q132 150 150 208 L157 208 Q140 150 157 92 Z"/>
+<path fill="#111" d="M205 100 Q225 150 205 200 L212 200 Q233 150 212 100 Z"/>
+<circle cx="102" cy="132" r="16" fill="#111"/><circle cx="97" cy="127" r="5" fill="#fff"/>
+<path fill="#111" d="M66 164 Q82 176 98 166 L98 172 Q82 182 66 170 Z"/>
+<circle cx="40" cy="70" r="14" fill="#111"/><circle cx="40" cy="70" r="9" fill="#fff"/>
+<circle cx="70" cy="34" r="9" fill="#111"/><circle cx="70" cy="34" r="5" fill="#fff"/>
+</svg>`
+            },
+            {
+                id: 'star', ko: '별(색 + 검은 선)', en: 'Star (colors + black lines)',
+                svg: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">
+<style>.ln{stroke:#222;stroke-width:6;stroke-linejoin:round;stroke-linecap:round}</style>
+<rect width="400" height="300" fill="#e8f4ff"/>
+<g transform="translate(200 150) scale(1.1)">
+<polygon class="ln" fill="#ffd43b" points="0,-110 26,-36 104,-34 42,12 64,88 0,44 -64,88 -42,12 -104,-34 -26,-36"/>
+<circle class="ln" fill="#ff922b" cx="-26" cy="-4" r="11"/><circle class="ln" fill="#ff922b" cx="26" cy="-4" r="11"/>
+<path class="ln" fill="none" d="M-22 26 Q0 44 22 26"/>
+</g>
+<circle cx="56" cy="56" r="30" fill="#ff6b6b" class="ln"/><circle cx="344" cy="244" r="22" fill="#74c0fc" class="ln"/>
+</svg>`
+            }
+        ];
+
+        const DEFAULTS = {
+            sample: 'cat',
+            lineMode: 'keep', lineW: 1.2, thicken: 0, lineH: 1.2,
+            plateShape: 'rect', plateSize: 120, gap: 3, frameOn: true, frameW: 2, cornerR: 4,
+            baseThick: 2.0,
+            colBase: '#ffffff', colLine: '#000000'
+        };
+        const MIN_LINE_W = 0.8; // mm — 노즐 0.4mm 기준 두 줄. 이보다 얇은 선은 출력이 잘 안 된다.
+        const DARK_V = 0.45;    // 색의 max(R,G,B)가 이보다 작으면 처음에 '선으로 쓸 색'으로 고른다
+        const MAX_CHIPS = 40;   // 색 칸을 이만큼까지 보인다(나머지는 '그 밖의 색' 한 칸)
+
+        shell.controlsBodyEl.innerHTML = `
+            <h3 data-i18n-en="SVG Coloring Plate">SVG 색칠공부판</h3>
+            <p class="fmt-hint" data-i18n-en="Put in an SVG file and its lines become raised black lines on a white base — exactly as drawn, without turning it into pixels first.">SVG 파일을 넣으면, 그림을 픽셀로 바꾸지 않고 SVG에 그려진 선 모양 그대로 흰 바닥판 위에 검은 선을 세워요.</p>
+
+            <div class="section-label" data-i18n-en="1. SVG file">1. SVG 파일</div>
+            <div class="pick-row">
+                <button type="button" class="primary" id="pickBtn" data-i18n-en="Choose an SVG...">SVG 고르기...</button>
+                <select id="sampleSelect">
+                    ${SAMPLES.map(s => `<option value="${s.id}" data-i18n-en="Example: ${s.en}">예시: ${s.ko}</option>`).join('')}
+                </select>
+            </div>
+            <input type="file" id="fileInput" accept=".svg,image/svg+xml" style="display:none">
+            <div class="drop-zone" id="dropZone">
+                <div class="pv-cell"><canvas id="srcCanvas" width="240" height="180"></canvas><span data-i18n-en="Original">원본</span></div>
+                <div class="pv-cell"><canvas id="lineCanvas" width="240" height="180"></canvas><span data-i18n-en="What gets printed">출력되는 모양</span></div>
+            </div>
+            <p class="fmt-hint" data-i18n-en="You can also drag an SVG file here, or paste SVG code (Ctrl+V). The file stays in your browser.">SVG 파일을 여기로 끌어다 놓거나, SVG 코드를 복사해 붙여넣기(Ctrl+V)해도 돼요. 파일은 내 브라우저 밖으로 나가지 않아요.</p>
+            <p class="fmt-hint" id="svgNote"></p>
+
+            <div class="section-label" data-i18n-en="2. Colors to use as lines">2. 선으로 쓸 색</div>
+            <div class="chip-row" id="chipRow"></div>
+            <p class="fmt-hint" data-i18n-en="Pressed colors become raised lines. Other colors painted on top hide the lines under them, just like on screen.">눌린 색이 선(솟은 부분)이 돼요. 누르지 않은 색은 화면에서처럼 그 아래 선을 가려요.</p>
+
+            <div class="section-label" data-i18n-en="3. Lines">3. 선</div>
+            <div class="align-row" id="lineModeRow">
+                <button type="button" data-mode="keep" data-i18n-en="As in the SVG">SVG 그대로</button>
+                <button type="button" data-mode="even" data-i18n-en="Same width">모든 선 같은 두께</button>
+            </div>
+            <p class="fmt-hint" id="lineModeNote"></p>
+            <div class="control-group" id="lineWRow"><label><span data-i18n-en="Line width">선 두께</span>: <span id="valLineW">1.2</span>mm</label><input type="range" id="lineW" min="${MIN_LINE_W}" max="3" step="0.1" value="1.2" oninput="scheduleUpdate('field')"></div>
+            <div class="control-group"><label><span data-i18n-en="Make lines thicker">선 더 굵게</span>: +<span id="valThicken">0</span>mm</label><input type="range" id="thicken" min="0" max="1.5" step="0.1" value="0" oninput="scheduleUpdate('field')"></div>
+            <div class="control-group"><label><span data-i18n-en="Line height">선 높이</span>: <span id="valLineH">1.2</span>mm</label><input type="range" id="lineH" min="0.4" max="4" step="0.2" value="1.2" oninput="scheduleUpdate('mesh')"></div>
+            <div class="color-row"><span data-i18n-en="Line color">선 색</span><input type="color" id="colLine" value="#000000" oninput="scheduleUpdate('color')"></div>
+            <p class="fmt-hint" id="thinNote"></p>
+
+            <div class="section-label" data-i18n-en="4. Plate">4. 판</div>
+            <span class="align-label" data-i18n-en="Plate shape">판 모양</span>
+            <div class="align-row" id="plateShapeRow">
+                <button type="button" data-shape="rect" data-i18n-en="Rectangle">사각형</button>
+                <button type="button" data-shape="outline" data-i18n-en="Follow picture">그림 따라</button>
+            </div>
+            <div class="control-group"><label><span data-i18n-en="Plate size (long side)">판 크기(긴 쪽)</span>: <span id="valPlateSize">120</span>mm</label><input type="range" id="plateSize" min="50" max="200" step="5" value="120" oninput="scheduleUpdate('field')"></div>
+            <div class="control-group"><label><span data-i18n-en="Margin around the picture">그림 둘레 여백</span>: <span id="valGap">3</span>mm</label><input type="range" id="gap" min="0" max="15" step="0.5" value="3" oninput="scheduleUpdate('field')"></div>
+            <div class="check-row"><input type="checkbox" id="frameOn" checked onchange="scheduleUpdate('field')"><label for="frameOn" data-i18n-en="Frame (closes cells at the edge)">테두리(가장자리 칸을 닫아 줘요)</label></div>
+            <div class="control-group"><label><span data-i18n-en="Frame width">테두리 두께</span>: <span id="valFrameW">2</span>mm</label><input type="range" id="frameW" min="${MIN_LINE_W}" max="6" step="0.1" value="2" oninput="scheduleUpdate('field')"></div>
+            <div class="control-group" id="cornerRow"><label><span data-i18n-en="Corner radius">모서리 둥글기</span>: <span id="valCornerR">4</span>mm</label><input type="range" id="cornerR" min="0" max="20" step="0.5" value="4" oninput="scheduleUpdate('field')"></div>
+            <div class="control-group"><label><span data-i18n-en="Base thickness">바닥판 두께</span>: <span id="valBaseThick">2.0</span>mm</label><input type="range" id="baseThick" min="1" max="5" step="0.2" value="2.0" oninput="scheduleUpdate('mesh')"></div>
+            <div class="color-row"><span data-i18n-en="Base color">바닥판 색</span><input type="color" id="colBase" value="#ffffff" oninput="scheduleUpdate('color')"></div>
+            <p class="fmt-hint" id="plateNote"></p>
+        `;
+
+        ParametricCore.enhanceRangeInputs(shell.controlsBodyEl);
+        ParametricCore.mountDownloadPanel(shell.controlsFooterEl, { onSTL: downloadSTL, on3MF: download3MF });
+        if (window.LangCore) window.LangCore.applyTranslations(document);
+
+        const viewer = ParametricCore.initViewer(shell.viewerEl, {
+            initialCameraPosition: ParametricCore.DEFAULT_CAMERA_PRESETS.TOP
+        });
+        const scene = viewer.scene;
+        const camera = viewer.camera;
+        const controls = viewer.controls;
+        ParametricCore.setupResizer(shell.resizerEl, shell.controlsEl, viewer.onWindowResize);
+        ParametricCore.bindViewCube(shell.cubeButtons, camera, controls);
+        ParametricCore.bindDimensionToggle(shell.dimensionToggleBtn);
+        ParametricCore.bindScreenshotButton(shell.screenshotBtn, viewer);
+
+        // ================= SVG 받기 =================
+        let svgState = null;     // parseSVG() 결과
+        let srcImage = null;     // 원본 미리보기용 그림
+        let srcName = '';        // 받은 파일 이름(받는 파일 이름에 씀)
+        let selected = new Set(); // 선으로 쓸 색(#rrggbb)
+        let currentLineMode = DEFAULTS.lineMode;
+        let currentPlateShape = DEFAULTS.plateShape;
+
+        function loadSVGText(text, name) {
+            let st;
+            try { st = parseSVG(text); }
+            catch (err) {
+                console.error('SVG 읽기 실패:', err);
+                alert(LangCore.pick('SVG를 읽을 수 없어요. 다른 파일로 해 보세요.', 'Could not read the SVG. Please try another file.'));
+                return Promise.resolve();
+            }
+            if (svgState) disposeSvgState(svgState);
+            svgState = st;
+            srcName = name || '';
+            selected = defaultSelection(st);
+            renderChips();
+            syncLineMode();
+            const url = URL.createObjectURL(new Blob([text], { type: 'image/svg+xml' }));
+            return new Promise(function (resolve) {
+                const img = new Image();
+                img.onload = function () { srcImage = img; drawSourcePreview(); resolve(); };
+                img.onerror = function () { srcImage = null; drawSourcePreview(); resolve(); };
+                img.src = url;
+            }).then(function () {
+                setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+                scheduleUpdate('image', 0);
+            });
+        }
+        function loadSample(id) {
+            const s = SAMPLES.find(function (x) { return x.id === id; }) || SAMPLES[0];
+            return loadSVGText(s.svg, '');
+        }
+        function isSvgFile(file) { return file && (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name || '')); }
+        function loadSVGFile(file) {
+            if (!isSvgFile(file)) {
+                alert(LangCore.pick('SVG 파일을 넣어 주세요. PNG·JPG 같은 그림 파일은 갤러리10(색칠공부판)에서 쓸 수 있어요.',
+                    'Please choose an SVG file. Picture files such as PNG or JPG work in Gallery 10 (Coloring Plate).'));
+                return;
+            }
+            file.text().then(function (text) { return loadSVGText(text, file.name.replace(/\.[^.]+$/, '')); });
+        }
+
+        const fileInput = document.getElementById('fileInput');
+        document.getElementById('pickBtn').addEventListener('click', function () { fileInput.click(); });
+        fileInput.addEventListener('change', function () {
+            const f = fileInput.files[0];
+            fileInput.value = '';
+            if (f) loadSVGFile(f);
+        });
+        document.getElementById('sampleSelect').addEventListener('change', function (e) { loadSample(e.target.value); });
+        const dropZone = document.getElementById('dropZone');
+        ['dragenter', 'dragover'].forEach(function (t) {
+            dropZone.addEventListener(t, function (e) { e.preventDefault(); dropZone.classList.add('over'); });
+        });
+        ['dragleave', 'drop'].forEach(function (t) {
+            dropZone.addEventListener(t, function (e) { e.preventDefault(); dropZone.classList.remove('over'); });
+        });
+        dropZone.addEventListener('drop', function (e) {
+            const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+            if (f) loadSVGFile(f);
+        });
+        document.addEventListener('paste', function (e) {
+            const t = e.target;
+            if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+            const cd = e.clipboardData;
+            if (!cd) return;
+            const items = cd.items || [];
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].kind === 'file' && isSvgFile(items[i].getAsFile())) {
+                    e.preventDefault();
+                    loadSVGFile(items[i].getAsFile());
+                    return;
+                }
+            }
+            const text = cd.getData('text/plain') || '';
+            if (/<svg[\s>]/i.test(text)) {
+                e.preventDefault();
+                loadSVGText(text, '');
+            }
+        });
+
+        document.querySelectorAll('#lineModeRow button').forEach(function (b) {
+            b.addEventListener('click', function () { currentLineMode = b.dataset.mode; syncLineMode(); scheduleUpdate('field'); });
+        });
+        document.querySelectorAll('#plateShapeRow button').forEach(function (b) {
+            b.addEventListener('click', function () { currentPlateShape = b.dataset.shape; syncPlateShape(); scheduleUpdate('field'); });
+        });
+        function syncPlateShape() {
+            document.querySelectorAll('#plateShapeRow button').forEach(function (b) { b.classList.toggle('active', b.dataset.shape === currentPlateShape); });
+            document.getElementById('cornerRow').style.display = currentPlateShape === 'rect' ? '' : 'none';
+        }
+        function syncLineMode() {
+            document.querySelectorAll('#lineModeRow button').forEach(function (b) { b.classList.toggle('active', b.dataset.mode === currentLineMode); });
+            document.getElementById('lineWRow').style.display = currentLineMode === 'even' ? '' : 'none';
+            const note = document.getElementById('lineModeNote');
+            const hasStroke = svgState && svgState.hasStroke, hasFill = svgState && svgState.hasDarkFill;
+            note.classList.remove('warn');
+            if (currentLineMode !== 'even' || !svgState) { note.textContent = ''; return; }
+            if (!hasStroke) {
+                note.classList.add('warn');
+                note.textContent = LangCore.pick('이 SVG는 선이 면(칠)으로 되어 있어 두께를 바꿀 수 없어요. 대신 \'선 더 굵게\'를 써 보세요.',
+                    'This SVG draws its lines as filled shapes, so their width cannot be changed. Try "Make lines thicker" instead.');
+            } else if (hasFill) {
+                note.textContent = LangCore.pick('선(stroke)으로 그린 곳만 같은 두께가 돼요. 면으로 칠한 곳은 그대로예요.',
+                    'Only parts drawn as strokes get the same width. Filled shapes stay as they are.');
+            } else note.textContent = '';
+        }
+        window.addEventListener('langchange', function () { syncLineMode(); renderChips(); updateNotes(); });
+
+        function fitCanvas(canvas, w, h) {
+            const k = Math.min(480 / w, 360 / h);
+            canvas.width = Math.max(1, Math.round(w * k));
+            canvas.height = Math.max(1, Math.round(h * k));
+            return k;
+        }
+        function drawSourcePreview() {
+            const c = document.getElementById('srcCanvas');
+            const ctx = c.getContext('2d');
+            if (!srcImage) {
+                fitCanvas(c, 4, 3);
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(0, 0, c.width, c.height);
+                return;
+            }
+            const w = srcImage.naturalWidth || 400, h = srcImage.naturalHeight || 300;
+            fitCanvas(c, w, h);
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.drawImage(srcImage, 0, 0, c.width, c.height);
+        }
+
+        // ================= SVG → 칠·선 목록 =================
+        // 색 글자 → '#rrggbb'. 칠하지 않음 → null, 그라데이션·무늬(url) → 'pattern'.
+        const tmpColor = new THREE.Color();
+        function colorKey(v) {
+            if (v === undefined || v === null) return null;
+            v = String(v).trim();
+            if (!v || v === 'none' || v === 'transparent') return null;
+            if (/^url\(/i.test(v)) return 'pattern';
+            if (colorAlpha(v) <= 0) return null; // rgba(…, 0) 같은 투명색(브라우저가 계산한 'transparent'가 이렇게 나온다)
+            if (/^currentcolor$/i.test(v)) return '#000000';
+            tmpColor.setRGB(1, 1, 1);
+            try { tmpColor.setStyle(v); } catch (e) { return 'pattern'; }
+            return '#' + tmpColor.getHexString();
+        }
+        // 색 글자 안의 투명도(rgba·hsla의 넷째 값, #rrggbbaa·#rgba). three의 Color는 이 값을 버리므로 따로 읽는다.
+        function colorAlpha(v) {
+            v = String(v || '').trim();
+            let m = /^(?:rgba?|hsla?)\(([^)]*)\)$/i.exec(v);
+            if (m) {
+                const parts = m[1].split(/\s*[,/]\s*|\s+/).filter(Boolean);
+                if (parts.length >= 4) {
+                    const a = parts[3];
+                    const n = parseFloat(a);
+                    if (!isNaN(n)) return Math.max(0, Math.min(1, /%$/.test(a) ? n / 100 : n));
+                }
+                return 1;
+            }
+            m = /^#([0-9a-f]{4}|[0-9a-f]{8})$/i.exec(v);
+            if (m) {
+                const h = m[1];
+                return h.length === 4 ? parseInt(h[3] + h[3], 16) / 255 : parseInt(h.substr(6, 2), 16) / 255;
+            }
+            return 1;
+        }
+        function colorV(key) {
+            if (!key || key[0] !== '#') return 1;
+            return Math.max(parseInt(key.substr(1, 2), 16), parseInt(key.substr(3, 2), 16), parseInt(key.substr(5, 2), 16)) / 255;
+        }
+        // transform 속성들이 넓이를 몇 배로 바꾸는지(선 두께는 그 제곱근만큼 커진다). SVGLoader는 선 두께에 변환을 반영하지 않는다.
+        function transformDet(str) {
+            let det = 1;
+            const re = /(matrix|translate|scale|rotate|skewX|skewY)\s*\(([^)]*)\)/g;
+            let m;
+            while ((m = re.exec(str))) {
+                const n = m[2].trim().split(/[\s,]+/).map(parseFloat);
+                if (m[1] === 'matrix' && n.length >= 4) det *= n[0] * n[3] - n[1] * n[2];
+                else if (m[1] === 'scale') det *= n[0] * (n.length > 1 && !isNaN(n[1]) ? n[1] : n[0]);
+            }
+            return det;
+        }
+        function nodeScale(node) {
+            let det = 1;
+            for (let el = node; el && el.nodeType === 1; el = el.parentNode) {
+                const t = el.getAttribute('transform');
+                if (t) det *= transformDet(t);
+            }
+            return Math.sqrt(Math.abs(det)) || 1;
+        }
+        function isHidden(node) {
+            for (let el = node; el && el.nodeType === 1; el = el.parentNode) {
+                if (el.getAttribute('display') === 'none') return true;
+                const st = el.getAttribute('style') || '';
+                if (/display\s*:\s*none/i.test(st)) return true;
+                if (el.nodeName === 'clipPath' || el.nodeName === 'mask' || el.nodeName === 'symbol' || el.nodeName === 'pattern' || el.nodeName === 'marker') return true;
+            }
+            return false;
+        }
+
+        // 하위 경로 점들(SVG 좌표, y를 뒤집어 위쪽이 +)
+        function subPathPoints(sp) {
+            const pts = sp.getPoints(24);
+            const out = [];
+            for (let i = 0; i < pts.length; i++) {
+                const q = [pts[i].x, -pts[i].y];
+                const last = out[out.length - 1];
+                if (last && Math.abs(last[0] - q[0]) < 1e-9 && Math.abs(last[1] - q[1]) < 1e-9) continue;
+                out.push(q);
+            }
+            return out;
+        }
+
+        // 숨은 칸(스크립트가 돌지 않는 iframe)에 SVG를 넣어, 브라우저가 계산한 실제 칠·선 값을 읽는다.
+        // SVGLoader는 <style>의 CSS 클래스(일러스트레이터 등이 쓰는 .cls-1 같은 것)를 읽지 못해서다.
+        let styleFrame = null;
+        function getStyleFrame() {
+            if (styleFrame && styleFrame.contentDocument) return styleFrame;
+            styleFrame = document.createElement('iframe');
+            styleFrame.setAttribute('sandbox', 'allow-same-origin'); // allow-scripts 없음 → SVG 속 스크립트·on…은 돌지 않는다
+            styleFrame.setAttribute('aria-hidden', 'true');
+            styleFrame.tabIndex = -1;
+            styleFrame.style.cssText = 'position:fixed;left:-10000px;top:0;width:400px;height:300px;visibility:hidden;border:0;';
+            document.body.appendChild(styleFrame);
+            return styleFrame;
+        }
+        // 스크립트·바깥 내용 빼고, 원소마다 번호를 단다(SVGLoader가 읽은 원소 ↔ iframe 속 원소 짝 맞추기)
+        // <use>를 실제 사본(<g>)으로 펼친다. 그래야 불러 쓴 모양도 <use>에 준 색·CSS를 브라우저 계산대로 받는다
+        // (SVGLoader는 <use>를 따로 읽지만, 그 원소의 계산된 스타일은 <defs> 쪽 것이라 색이 틀어진다).
+        const SVG_NS = 'http://www.w3.org/2000/svg', XLINK_NS = 'http://www.w3.org/1999/xlink';
+        function expandUse(doc) {
+            for (let round = 0; round < 6; round++) {
+                const uses = Array.from(doc.getElementsByTagName('use'));
+                if (!uses.length) return;
+                const all = doc.getElementsByTagName('*');
+                if (all.length > 60000) break; // 너무 커지면 그만(남은 <use>는 아래에서 버림)
+                const byId = new Map(); // 한 바퀴에 한 번만 훑는다(글자마다 <use>가 수천 개인 SVG도 빠르게)
+                for (let i = 0; i < all.length; i++) {
+                    const idv = all[i].getAttribute('id');
+                    if (idv && !byId.has(idv)) byId.set(idv, all[i]);
+                }
+                uses.forEach(function (use) {
+                    const href = use.getAttribute('href') || use.getAttributeNS(XLINK_NS, 'href') || '';
+                    const id = href.charAt(0) === '#' ? href.slice(1) : '';
+                    const ref = id ? byId.get(id) || null : null;
+                    if (!ref || ref === use || ref.contains(use)) { use.parentNode.removeChild(use); return; }
+                    const g = doc.createElementNS(SVG_NS, 'g');
+                    Array.from(use.attributes).forEach(function (a) {
+                        if (/^(x|y|width|height|href|xlink:href|id)$/.test(a.name)) return;
+                        g.setAttribute(a.name, a.value);
+                    });
+                    const x = parseFloat(use.getAttribute('x')) || 0, y = parseFloat(use.getAttribute('y')) || 0;
+                    if (x || y) g.setAttribute('transform', ((use.getAttribute('transform') || '') + ' translate(' + x + ' ' + y + ')').trim());
+                    let copy = ref.cloneNode(true);
+                    if (copy.nodeName === 'symbol' || copy.nodeName === 'svg') {
+                        // 심볼은 속을 꺼내 그룹으로(심볼의 viewBox 크기 맞춤은 반영하지 않음)
+                        const inner = doc.createElementNS(SVG_NS, 'g');
+                        Array.from(copy.attributes).forEach(function (a) { if (/^(class|style|fill|stroke|stroke-width|opacity)$/.test(a.name)) inner.setAttribute(a.name, a.value); });
+                        while (copy.firstChild) inner.appendChild(copy.firstChild);
+                        copy = inner;
+                    }
+                    copy.removeAttribute('id');
+                    g.appendChild(copy);
+                    use.parentNode.replaceChild(g, use);
+                });
+            }
+            // 6번 펼쳐도 남은 것(서로 부르는 고리)은 버린다
+            Array.from(doc.getElementsByTagName('use')).forEach(function (u) { u.parentNode.removeChild(u); });
+        }
+        // 바깥 주소를 부르는 CSS(@import, url(http…) 글꼴·배경)를 지운다 — 숨은 칸이 인터넷에서 무언가를 받아 오지 않게
+        const EXT_URL_RE = /url\(\s*(?!['"]?#)[^)]*\)/gi; // url(#id)(그라데이션 등 문서 안 참조)는 남긴다
+        const EXT_URL_TEST = /url\(\s*(?!['"]?#)[^)]*\)/i;
+        function sanitize(doc) {
+            ['script', 'foreignObject', 'iframe', 'image', 'feImage', 'a'].forEach(function (tag) {
+                Array.from(doc.getElementsByTagName(tag)).forEach(function (el) {
+                    // <a>는 속 그림을 살리고 껍데기만 뺀다
+                    if (tag === 'a') { while (el.firstChild) el.parentNode.insertBefore(el.firstChild, el); }
+                    el.parentNode.removeChild(el);
+                });
+            });
+            Array.from(doc.getElementsByTagName('style')).forEach(function (st) {
+                st.textContent = st.textContent.replace(/@import[^;]*;?/gi, '').replace(/@font-face\s*\{[^}]*\}/gi, '').replace(EXT_URL_RE, 'none');
+            });
+            expandUse(doc);
+            const all = doc.getElementsByTagName('*');
+            for (let i = 0; i < all.length; i++) {
+                const el = all[i];
+                Array.from(el.attributes).forEach(function (a) {
+                    if (/^on/i.test(a.name)) { el.removeAttribute(a.name); return; }
+                    if (/(^|:)href$/i.test(a.name) && a.value.trim().charAt(0) !== '#') { el.removeAttributeNode(a); return; }
+                    if (EXT_URL_TEST.test(a.value)) el.setAttribute(a.name, a.value.replace(EXT_URL_RE, 'none'));
+                });
+                el.setAttribute('data-g11', String(i));
+            }
+        }
+        // 번호 → 계산된 칠·선 값. 읽을 수 없으면 null(그때는 SVGLoader가 읽은 값을 쓴다).
+        function computedStyles(doc) {
+            try {
+                const fr = getStyleFrame();
+                const fdoc = fr.contentDocument, fwin = fr.contentWindow;
+                if (!fdoc || !fdoc.body) return null;
+                fdoc.body.innerHTML = '';
+                const live = fdoc.importNode(doc.documentElement, true);
+                fdoc.body.appendChild(live);
+                const byId = new Map();
+                byId.set(live.getAttribute('data-g11'), live);
+                const all = live.getElementsByTagName('*');
+                for (let i = 0; i < all.length; i++) byId.set(all[i].getAttribute('data-g11'), all[i]);
+                return function (id) {
+                    const el = byId.get(id);
+                    if (!el) return null;
+                    const cs = fwin.getComputedStyle(el);
+                    let opacity = 1, hidden = false;
+                    for (let e = el; e && e.nodeType === 1 && e !== fdoc.body; e = e.parentNode) {
+                        const c = fwin.getComputedStyle(e);
+                        const o = parseFloat(c.opacity);
+                        if (!isNaN(o)) opacity *= o;
+                        if (c.display === 'none') hidden = true;
+                    }
+                    const num = function (v, d) { const n = parseFloat(v); return isNaN(n) ? d : n; };
+                    return {
+                        fill: cs.fill, fillOpacity: num(cs.fillOpacity, 1), fillRule: cs.fillRule,
+                        stroke: cs.stroke, strokeOpacity: num(cs.strokeOpacity, 1), strokeWidth: num(cs.strokeWidth, 1),
+                        strokeLineJoin: cs.strokeLinejoin, strokeLineCap: cs.strokeLinecap, strokeMiterLimit: num(cs.strokeMiterlimit, 4),
+                        opacity: opacity, visibility: cs.visibility, hidden: hidden
+                    };
+                };
+            } catch (err) {
+                console.warn('계산된 스타일을 읽지 못해 SVG 속성만 씀:', err);
+                return null;
+            }
+        }
+
+        function parseSVG(text) {
+            const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+            if (doc.getElementsByTagName('parsererror').length || !doc.documentElement || doc.documentElement.nodeName !== 'svg') throw new Error('not svg');
+            const hasImage = doc.getElementsByTagName('image').length > 0, hasText = doc.getElementsByTagName('text').length > 0;
+            sanitize(doc);
+            const styleOf = computedStyles(doc);
+            const data = new THREE.SVGLoader().parse(new XMLSerializer().serializeToString(doc));
+            const paints = [];
+            const colors = new Map(); // key → { key, count }
+            let hasStroke = false, hasDarkFill = false;
+            data.paths.forEach(function (path) {
+                const ud = path.userData || {};
+                const node = ud.node;
+                const cs = styleOf && node ? styleOf(node.getAttribute('data-g11')) : null;
+                const style = cs ? Object.assign({}, ud.style || {}, cs) : (ud.style || {});
+                if ((cs && cs.hidden) || (node && isHidden(node))) return;
+                if (style.visibility === 'hidden' || style.visibility === 'collapse') return;
+                const op = style.opacity === undefined ? 1 : style.opacity;
+                const subs = path.subPaths.map(subPathPoints);
+                const addColor = function (key) {
+                    const c = colors.get(key) || { key: key, count: 0 };
+                    c.count++;
+                    colors.set(key, c);
+                };
+                // 칠 — 반쯤 비치는 칠(불투명도 0.5 미만)은 없는 것으로 본다
+                const fKey = colorKey(style.fill);
+                const fOp = op * (style.fillOpacity === undefined ? 1 : style.fillOpacity) * colorAlpha(style.fill);
+                if (fKey && fOp >= 0.5) {
+                    const polys = subs.filter(function (pts) { return pts.length >= 3; });
+                    if (polys.length) {
+                        paints.push({ kind: 'fill', key: fKey, polys: polys, rule: /evenodd/i.test(style.fillRule || '') ? 'EvenOdd' : 'NonZero', xs: null });
+                        addColor(fKey);
+                        if (colorV(fKey) < DARK_V) hasDarkFill = true;
+                    }
+                }
+                // 선
+                const sKey = colorKey(style.stroke);
+                const sOp = op * (style.strokeOpacity === undefined ? 1 : style.strokeOpacity) * colorAlpha(style.stroke);
+                const sw = (style.strokeWidth === undefined ? 1 : style.strokeWidth) * (node ? nodeScale(node) : 1);
+                if (sKey && sOp >= 0.5 && sw > 0) {
+                    const lines = path.subPaths.map(function (sp) { return sp.getPoints(24); }).filter(function (pts) { return pts.length >= 2; });
+                    if (lines.length) {
+                        paints.push({ kind: 'stroke', key: sKey, lines: lines, style: style, width: sw, xs: null, xsW: 0 });
+                        addColor(sKey);
+                        hasStroke = true;
+                    }
+                }
+            });
+            if (styleFrame && styleFrame.contentDocument && styleFrame.contentDocument.body) styleFrame.contentDocument.body.innerHTML = '';
+            const warn = [];
+            if (hasImage) warn.push('image');
+            if (hasText) warn.push('text');
+            if (/url\(#/i.test(text) && /<(linearGradient|radialGradient|pattern)/i.test(text)) warn.push('gradient');
+            if (/clip-path\s*[=:]|mask\s*[=:]\s*["']?url/i.test(text)) warn.push('clip');
+            return {
+                paints: paints, colors: Array.from(colors.values()), hasStroke: hasStroke, hasDarkFill: hasDarkFill, warn: warn
+            };
+        }
+        function disposeSvgState(st) {
+            st.paints.forEach(function (pt) { if (pt.xs) { pt.xs.delete(); pt.xs = null; } });
+        }
+        function defaultSelection(st) {
+            const sel = new Set();
+            st.colors.forEach(function (c) { if (c.key !== 'pattern' && colorV(c.key) < DARK_V) sel.add(c.key); });
+            if (!sel.size) {
+                // 어두운 색이 없으면 가장 어두운 색 하나
+                let best = null;
+                st.colors.forEach(function (c) { if (c.key !== 'pattern' && (!best || colorV(c.key) < colorV(best.key))) best = c; });
+                if (best) sel.add(best.key);
+            }
+            return sel;
+        }
+
+        // 색 칸: 어두운 색부터. 너무 많으면 앞의 MAX_CHIPS개만 보이고 나머지는 '그 밖의 색' 한 칸으로 함께 켜고 끈다.
+        function renderChips() {
+            const row = document.getElementById('chipRow');
+            row.innerHTML = '';
+            if (!svgState) return;
+            const luma = function (k) {
+                if (!k || k[0] !== '#') return 999; // 그라데이션·무늬는 맨 뒤
+                return 0.299 * parseInt(k.substr(1, 2), 16) + 0.587 * parseInt(k.substr(3, 2), 16) + 0.114 * parseInt(k.substr(5, 2), 16);
+            };
+            const list = svgState.colors.slice().sort(function (a, b) { return luma(a.key) - luma(b.key) || b.count - a.count; });
+            const shown = list.slice(0, MAX_CHIPS), rest = list.slice(MAX_CHIPS);
+            const mk = function (keys, label, swatch) {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'chip';
+                const on = keys.every(function (k) { return selected.has(k); });
+                b.classList.toggle('active', on);
+                b.title = label;
+                b.innerHTML = '<span class="sw"></span><span class="lb"></span>';
+                b.querySelector('.sw').style.background = swatch;
+                b.querySelector('.lb').textContent = label;
+                b.addEventListener('click', function () {
+                    const turnOn = !keys.every(function (k) { return selected.has(k); });
+                    keys.forEach(function (k) { if (turnOn) selected.add(k); else selected.delete(k); });
+                    renderChips();
+                    scheduleUpdate('mask');
+                });
+                row.appendChild(b);
+            };
+            shown.forEach(function (c) {
+                if (c.key === 'pattern') mk([c.key], LangCore.pick('그라데이션·무늬', 'Gradient/pattern'), 'repeating-linear-gradient(45deg,#bbb 0 4px,#eee 4px 8px)');
+                else mk([c.key], c.key, c.key);
+            });
+            if (rest.length) mk(rest.map(function (c) { return c.key; }), LangCore.pick('그 밖의 색 ' + rest.length + '개', rest.length + ' more colors'), 'linear-gradient(90deg,#f66,#fd6,#6d6,#6af)');
+        }
+
+        // ================= 칠·선 → 2D 단면(SVG 단위) =================
+        function signedArea(poly) {
+            let a = 0;
+            for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) a += (poly[j][0] - poly[i][0]) * (poly[j][1] + poly[i][1]);
+            return a / 2;
+        }
+        function fillXS(pt) {
+            if (!pt.xs) pt.xs = ManifoldCore.contoursToXS(pt.polys, pt.rule);
+            return pt.xs;
+        }
+        // 선(stroke) → 삼각형들(SVGLoader.pointsToStroke, 이음·끝 모양은 SVG 그대로) → 'Positive'로 합친 단면.
+        function strokeXS(pt, width) {
+            if (pt.xs && Math.abs(pt.xsW - width) < 1e-9) return pt.xs;
+            if (pt.xs) { pt.xs.delete(); pt.xs = null; }
+            const st = Object.assign({}, pt.style, { strokeWidth: width });
+            if (!st.strokeLineJoin) st.strokeLineJoin = 'miter';
+            if (!st.strokeLineCap) st.strokeLineCap = 'butt';
+            if (!st.strokeMiterLimit) st.strokeMiterLimit = 4;
+            const tris = [];
+            const minA = width * width * 1e-8;
+            pt.lines.forEach(function (pts) {
+                const g = THREE.SVGLoader.pointsToStroke(pts, st, 12, 0.001);
+                if (!g) return;
+                const a = g.attributes.position.array;
+                for (let i = 0; i + 8 < a.length; i += 9) {
+                    const t = [[a[i], -a[i + 1]], [a[i + 3], -a[i + 4]], [a[i + 6], -a[i + 7]]];
+                    const s = signedArea(t);
+                    if (Math.abs(s) < minA) continue;
+                    tris.push(s > 0 ? t : [t[0], t[2], t[1]]);
+                }
+                g.dispose();
+            });
+            pt.xs = tris.length ? ManifoldCore.contoursToXS(tris, 'Positive') : null;
+            pt.xsW = width;
+            return pt.xs;
+        }
+        // 고른 색으로 칠하거나 그은 곳의 중심선 범위(긴 쪽, SVG 단위)
+        function selectedExtent(st) {
+            let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+            const add = function (x, y) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
+            st.paints.forEach(function (pt) {
+                if (!selected.has(pt.key)) return;
+                if (pt.kind === 'fill') pt.polys.forEach(function (poly) { poly.forEach(function (q) { add(q[0], q[1]); }); });
+                else pt.lines.forEach(function (pts) { pts.forEach(function (v) { add(v.x, v.y); }); });
+            });
+            return isFinite(x0) ? Math.max(x1 - x0, y1 - y0) : 0;
+        }
+        // 문서 순서대로: 고른 색 = 더하기, 다른 색 = 그 아래 지우기. 같은 쪽이 이어지면 윤곽선을 모아 'Positive'로 한 번에 합친다.
+        function composeLines(st, strokeWidthFor, track) {
+            let lines = null;
+            let runSign = 0, runPolys = [];
+            const flush = function () {
+                if (!runPolys.length) return;
+                const xs = track(ManifoldCore.contoursToXS(runPolys, 'Positive'));
+                if (runSign > 0) lines = lines ? track(lines.add(xs)) : xs;
+                else if (lines) lines = track(lines.subtract(xs));
+                runPolys = [];
+            };
+            st.paints.forEach(function (pt) {
+                const sign = selected.has(pt.key) ? 1 : -1;
+                if (sign < 0 && !lines && !runPolys.length) return; // 지울 것이 아직 없음
+                const xs = pt.kind === 'fill' ? fillXS(pt) : strokeXS(pt, strokeWidthFor(pt));
+                if (!xs || xs.isEmpty()) return;
+                if (sign !== runSign) { flush(); runSign = sign; }
+                xs.toPolygons().forEach(function (poly) { runPolys.push(poly); });
+            });
+            flush();
+            return lines && !lines.isEmpty() ? lines : null;
+        }
+
+        // ================= 판 모양(mm) =================
+        function readParams() {
+            const num = function (id) { return parseFloat(document.getElementById(id).value); };
+            return {
+                lineMode: currentLineMode, lineW: Math.max(MIN_LINE_W, num('lineW')), thicken: num('thicken'), lineH: num('lineH'),
+                plateShape: currentPlateShape, plateSize: num('plateSize'), gap: num('gap'), frameOn: document.getElementById('frameOn').checked,
+                frameW: Math.max(MIN_LINE_W, num('frameW')), cornerR: num('cornerR'),
+                baseThick: num('baseThick'),
+                colBase: document.getElementById('colBase').value, colLine: document.getElementById('colLine').value
+            };
+        }
+
+        function roundRect(w, h, r) {
+            r = Math.max(0, Math.min(r, w / 2 - 0.01, h / 2 - 0.01));
+            const x0 = -w / 2, x1 = w / 2, y0 = -h / 2, y1 = h / 2;
+            if (r < 0.01) return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+            const pts = [];
+            const N = 16;
+            [[x1 - r, y0 + r, -Math.PI / 2], [x1 - r, y1 - r, 0], [x0 + r, y1 - r, Math.PI / 2], [x0 + r, y0 + r, Math.PI]].forEach(function (c) {
+                for (let i = 0; i <= N; i++) {
+                    const a = c[2] + (Math.PI / 2) * (i / N);
+                    pts.push([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]);
+                }
+            });
+            return pts;
+        }
+
+        const TIDY_EPS = 0.0001; // mm — 완성된 층의 아주 짧은 변 없애기(갤러리9·10과 같음)
+        const SIMPLIFY_EPS = 0.02; // mm — 윤곽선 점 줄이기(모양 변화 0.02mm 이하)
+        const KISS_JOIN_MM = 0.001; // mm — 꼭짓점 하나로만 맞닿은 곳 잇기
+
+        // 선 층·바닥판의 2D 단면을 만든다. track()에 넣은 것은 호출부가 지운다.
+        function buildShapes(p, st, track) {
+            const inset = p.gap + (p.frameOn ? p.frameW : 0);
+            const drawLong = p.plateSize - 2 * inset;
+            if (drawLong < 10) return { tooSmall: true };
+            // 모든 선 같은 두께: SVG 단위의 두께 = 원하는 mm ÷ (mm/SVG 단위). mm/SVG 단위는 선 두께에 따라 조금 달라지므로
+            // 고른 색의 중심선 범위로 먼저 어림하고, 만든 결과의 크기로 다시 맞추기를 몇 번 한다(0.2% 안으로).
+            let s0 = 1;
+            if (p.lineMode === 'even') {
+                const ext0 = selectedExtent(st);
+                s0 = ext0 > 0 ? Math.max(1e-6, drawLong - p.lineW) / ext0 : 1;
+            }
+            let svgLines = null, s = 0, b0 = null;
+            for (let iter = 0; iter < 4; iter++) {
+                const sUse = s0;
+                const widthFor = p.lineMode === 'even'
+                    ? function () { return p.lineW / sUse; }
+                    : function (pt) { return pt.width; };
+                svgLines = composeLines(st, widthFor, track);
+                if (!svgLines) return { empty: true };
+                b0 = svgLines.bounds();
+                const ext = Math.max(b0.max[0] - b0.min[0], b0.max[1] - b0.min[1]);
+                if (!(ext > 0)) return { empty: true };
+                s = drawLong / ext; // mm / SVG 단위 — 선 범위의 긴 쪽 = 그릴 자리 긴 쪽
+                if (p.lineMode !== 'even' || Math.abs(s / s0 - 1) < 0.002) break;
+                s0 = s;
+            }
+            const cx = (b0.min[0] + b0.max[0]) / 2, cy = (b0.min[1] + b0.max[1]) / 2;
+            let linesXS = track(track(svgLines.translate([-cx, -cy])).scale([s, s]));
+            if (p.thicken > 0) linesXS = track(linesXS.offset(p.thicken / 2, 'Round', 2, roundSegs(p.thicken / 2)));
+            linesXS = track(linesXS.simplify(SIMPLIFY_EPS));
+            if (linesXS.isEmpty()) return { empty: true };
+            // 0.8mm보다 가는 곳: 0.4mm 줄였다 다시 키워 사라지는 넓이(%)
+            const area = linesXS.area();
+            const opened = track(track(linesXS.offset(-MIN_LINE_W / 2, 'Round', 2, 32)).offset(MIN_LINE_W / 2, 'Round', 2, 32));
+            const thinPct = area > 0 ? Math.max(0, (area - opened.area()) / area * 100) : 0;
+            const lb = linesXS.bounds();
+            const drawW = lb.max[0] - lb.min[0], drawH = lb.max[1] - lb.min[1];
+            const lcx = (lb.min[0] + lb.max[0]) / 2, lcy = (lb.min[1] + lb.max[1]) / 2;
+            if (Math.abs(lcx) > 1e-6 || Math.abs(lcy) > 1e-6) linesXS = track(linesXS.translate([-lcx, -lcy]));
+            const innerW = drawW + 2 * p.gap, innerH = drawH + 2 * p.gap;
+            const outerW = innerW + (p.frameOn ? 2 * p.frameW : 0), outerH = innerH + (p.frameOn ? 2 * p.frameW : 0);
+            let baseXS = null, clipXS = null;
+            if (p.plateShape === 'outline') {
+                baseXS = outlinePlate(linesXS, p.gap + (p.frameOn ? p.frameW : 0), track);
+                clipXS = p.frameOn ? track(baseXS.offset(-p.frameW, 'Round', 2, roundSegs(p.frameW))) : baseXS;
+            } else {
+                baseXS = track(ManifoldCore.contoursToXS([roundRect(outerW, outerH, p.cornerR)]));
+                clipXS = p.frameOn
+                    ? track(ManifoldCore.contoursToXS([roundRect(innerW, innerH, Math.max(0, p.cornerR - p.frameW))]))
+                    : track(baseXS.offset(-0.5, 'Round', 2, 32));
+            }
+            let blackXS = track(linesXS.intersect(clipXS));
+            if (p.frameOn) blackXS = track(blackXS.add(track(baseXS.subtract(clipXS))));
+            if (blackXS && !blackXS.isEmpty()) blackXS = track(blackXS.offset(KISS_JOIN_MM, 'Miter', 2));
+            const tidy = function (xs) { return xs && !xs.isEmpty() ? track(xs.simplify(TIDY_EPS)) : null; };
+            const out = { baseXS: tidy(baseXS), blackXS: tidy(blackXS), mmPerUnit: s, thinPct: thinPct,
+                lineWidthMM: p.lineMode === 'even' ? p.lineW * s / s0 : null };
+            const bb = out.baseXS ? out.baseXS.bounds() : { min: [-outerW / 2, -outerH / 2], max: [outerW / 2, outerH / 2] };
+            out.minX = bb.min[0]; out.minY = bb.min[1]; out.maxX = bb.max[0]; out.maxY = bb.max[1];
+            out.outerW = out.maxX - out.minX; out.outerH = out.maxY - out.minY;
+            return out;
+        }
+
+        function roundSegs(r) { return Math.max(16, Math.min(256, Math.ceil(2 * Math.PI * Math.abs(r) / 0.3))); }
+        function fillHoles(xs, track) {
+            const outers = xs.toPolygons().filter(function (poly) { return signedArea(poly) > 0; });
+            return { xs: outers.length ? track(ManifoldCore.contoursToXS(outers)) : xs, pieces: outers.length };
+        }
+        // 그림 따라 바닥판(갤러리10과 같음): 선을 pad만큼 부풀려 속을 메우고, 떨어진 조각이 있으면 닫기로 잇는다.
+        const OUTLINE_CLOSE_STEPS = [0, 3, 6, 12, 24];
+        function outlinePlate(linesXS, pad, track) {
+            let res = null;
+            for (let i = 0; i < OUTLINE_CLOSE_STEPS.length; i++) {
+                const C = OUTLINE_CLOSE_STEPS[i];
+                let g = fillHoles(track(linesXS.offset(pad + C, 'Round', 2, roundSegs(pad + C))), track);
+                if (C > 0) g = fillHoles(track(g.xs.offset(-C, 'Round', 2, roundSegs(C))), track);
+                res = g;
+                if (g.pieces <= 1) return g.xs;
+            }
+            return track(res.xs.hull());
+        }
+
+        // ================= 화면 =================
+        let manifoldReady = false;
+        let currentGroup = null;
+        let currentMeshes = {};
+        let shapeCache = null;   // { key, shapes, scratch }
+        let lastInfo = null;
+        let updateTimer = null;
+        let pendingLevel = 0;
+        const LEVELS = { color: 1, mesh: 2, field: 3, mask: 4, image: 5 };
+
+        function scheduleUpdate(level, delay) {
+            pendingLevel = Math.max(pendingLevel, LEVELS[level] || 3);
+            if (updateTimer) clearTimeout(updateTimer);
+            updateTimer = setTimeout(runUpdate, delay === undefined ? 120 : delay);
+        }
+
+        function showValues(p) {
+            [['valLineW', p.lineW.toFixed(1)], ['valThicken', p.thicken.toFixed(1)], ['valLineH', p.lineH.toFixed(1)],
+             ['valPlateSize', p.plateSize], ['valGap', p.gap], ['valFrameW', p.frameW.toFixed(1)], ['valCornerR', p.cornerR],
+             ['valBaseThick', p.baseThick.toFixed(1)]
+            ].forEach(function (pair) { document.getElementById(pair[0]).innerText = pair[1]; });
+            document.getElementById('frameW').closest('.control-group').style.display = p.frameOn ? '' : 'none';
+        }
+
+        function dropShapeCache() {
+            if (!shapeCache) return;
+            shapeCache.scratch.forEach(function (m) { if (m && typeof m.delete === 'function') m.delete(); });
+            shapeCache = null;
+        }
+
+        function runUpdate() {
+            updateTimer = null;
+            const level = pendingLevel;
+            pendingLevel = 0;
+            if (!manifoldReady || !svgState) return;
+            const p = readParams();
+            showValues(p);
+            const t0 = performance.now();
+            if (level >= LEVELS.mask) dropShapeCache();
+            const key = [Array.from(selected).sort().join(','), p.lineMode, p.lineW, p.thicken, p.plateSize, p.gap, p.frameOn, p.frameW, p.cornerR, p.plateShape].join('|');
+            if (!shapeCache || shapeCache.key !== key) {
+                dropShapeCache();
+                const scratch = [];
+                const track = function (m) { if (m) scratch.push(m); return m; };
+                let shapes;
+                try { shapes = buildShapes(p, svgState, track); }
+                catch (err) { console.error('선 모양 만들기 실패:', err); scratch.forEach(function (m) { m && m.delete && m.delete(); }); return; }
+                shapeCache = { key: key, shapes: shapes, scratch: scratch };
+                drawLinePreview(shapes, p);
+            }
+            const tC = performance.now();
+            const sh = shapeCache.shapes;
+            if (sh.tooSmall || sh.empty) {
+                disposeCurrent();
+                lastInfo = sh.tooSmall ? { tooSmall: true } : { empty: true };
+                updateNotes();
+                return;
+            }
+            if (level >= LEVELS.mesh || !currentGroup) buildPreview(p, sh);
+            else applyColors(p);
+            lastInfo = { shapes: sh, p: p, ms: { shape: Math.round(tC - t0), total: Math.round(performance.now() - t0) } };
+            updateNotes();
+        }
+
+        function disposeCurrent() {
+            ParametricCore.updateDimensionOverlay(scene, null);
+            if (!currentGroup) return;
+            scene.remove(currentGroup);
+            currentGroup.traverse(function (obj) {
+                if (obj.geometry) obj.geometry.dispose();
+                if (Array.isArray(obj.material)) obj.material.forEach(function (m) { m.dispose(); });
+                else if (obj.material) obj.material.dispose();
+            });
+            currentGroup = null;
+            currentMeshes = {};
+        }
+
+        function buildPreview(p, shapes) {
+            disposeCurrent();
+            currentGroup = new THREE.Group();
+            const owned = [];
+            const own = function (m) { owned.push(m); return m; };
+            [
+                { name: 'base', xs: shapes.baseXS, h: p.baseThick, y: 0, color: p.colBase },
+                { name: 'line', xs: shapes.blackXS, h: p.lineH, y: p.baseThick, color: p.colLine }
+            ].forEach(function (def) {
+                if (!def.xs) return;
+                let solid = own(ManifoldCore.extrudeXS(def.xs, def.h));
+                const id = solid.originalID();
+                if (def.y) solid = own(ManifoldCore.translateY(solid, def.y));
+                const mesh = ManifoldCore.toThreeMesh(solid, new Map([[id, def.color]]), def.color, { roughness: 0.5, metalness: 0.05 });
+                mesh.userData.layerName = def.name;
+                currentMeshes[def.name] = mesh;
+                currentGroup.add(mesh);
+            });
+            owned.forEach(function (m) { m.delete(); });
+            scene.add(currentGroup);
+            ParametricCore.updateDimensionOverlay(scene, currentGroup);
+        }
+        function applyColors(p) {
+            const set = function (name, color) {
+                const mesh = currentMeshes[name];
+                if (!mesh) return;
+                (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach(function (m) { m.color.set(color); });
+            };
+            set('base', p.colBase);
+            set('line', p.colLine);
+        }
+
+        function drawLinePreview(shapes, p) {
+            const c = document.getElementById('lineCanvas');
+            const ctx = c.getContext('2d');
+            if (!shapes || shapes.tooSmall || shapes.empty || !shapes.baseXS) {
+                fitCanvas(c, 4, 3);
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(0, 0, c.width, c.height);
+                return;
+            }
+            const k = fitCanvas(c, shapes.outerW, shapes.outerH);
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, c.width, c.height);
+            const tx = function (q) { return [(q[0] - shapes.minX) * k, (shapes.maxY - q[1]) * k]; };
+            const fillXS2 = function (xs, color) {
+                if (!xs) return;
+                ctx.beginPath();
+                xs.toPolygons().forEach(function (poly) {
+                    poly.forEach(function (q, i) { const t = tx(q); if (i) ctx.lineTo(t[0], t[1]); else ctx.moveTo(t[0], t[1]); });
+                    ctx.closePath();
+                });
+                ctx.fillStyle = color;
+                ctx.fill('evenodd');
+            };
+            fillXS2(shapes.baseXS, '#f4f4f4');
+            fillXS2(shapes.blackXS, '#111');
+        }
+
+        function updateNotes() {
+            const svgNote = document.getElementById('svgNote');
+            const thinNote = document.getElementById('thinNote');
+            const plateNote = document.getElementById('plateNote');
+            // SVG 안의 빠지는 것들
+            const msgs = [];
+            const w = svgState ? svgState.warn : [];
+            if (w.indexOf('image') >= 0) msgs.push(LangCore.pick('SVG 안에 픽셀 그림이 들어 있어요 — 그 부분은 빠져요(그림 파일은 갤러리10에서).', 'The SVG contains a pixel image — that part is left out (use Gallery 10 for pictures).'));
+            if (w.indexOf('text') >= 0) msgs.push(LangCore.pick('글자(text)는 빠져요. 그리는 프로그램에서 글자를 윤곽선(패스)으로 바꿔 저장해 주세요.', 'Text elements are left out. Convert text to outlines (paths) in your drawing app first.'));
+            if (w.indexOf('gradient') >= 0) msgs.push(LangCore.pick('그라데이션·무늬 칠은 한 가지 색으로 봐요.', 'Gradients/patterns are treated as one color.'));
+            if (w.indexOf('clip') >= 0) msgs.push(LangCore.pick('잘라 내기(clip-path·mask)는 반영되지 않아요 — 가려진 부분까지 나올 수 있어요.', 'Clipping (clip-path/mask) is not applied — hidden parts may show up.'));
+            if (lastInfo && lastInfo.empty) msgs.unshift(LangCore.pick('선이 없어요. 위 \'선으로 쓸 색\'에서 선이 될 색을 눌러 주세요.', 'No lines. Press the colors that should become lines under "Colors to use as lines".'));
+            if (lastInfo && lastInfo.tooSmall) msgs.unshift(LangCore.pick('판이 너무 작아요. 판 크기를 키우거나 여백·테두리를 줄여 주세요.', 'The plate is too small. Make it bigger or reduce the margin/frame.'));
+            svgNote.textContent = msgs.join(' ');
+            svgNote.classList.toggle('warn', msgs.length > 0);
+            thinNote.textContent = '';
+            thinNote.classList.remove('warn');
+            if (!lastInfo || lastInfo.empty || lastInfo.tooSmall) { plateNote.textContent = ''; return; }
+            const p = lastInfo.p, sh = lastInfo.shapes;
+            if (sh.thinPct >= 2) {
+                thinNote.classList.add('warn');
+                thinNote.textContent = LangCore.pick('0.8mm보다 가는 선이 있어요(선의 약 ' + Math.round(sh.thinPct) + '%). 출력이 잘 안 될 수 있으니 \'선 더 굵게\'를 올리거나 판을 키워 보세요.',
+                    'Some lines are thinner than 0.8 mm (about ' + Math.round(sh.thinPct) + '% of the lines). They may not print well — raise "Make lines thicker" or make the plate bigger.');
+            }
+            plateNote.textContent = LangCore.pick(
+                '판 크기 ' + sh.outerW.toFixed(1) + ' × ' + sh.outerH.toFixed(1) + 'mm. 색을 바꿔 가며 출력하려면: 슬라이서에서 ' + p.baseThick.toFixed(1) +
+                'mm 높이 층(선이 시작되는 곳)을 인쇄하기 전에 일시정지를 넣고, 멈추면 선 색 필라멘트로 바꾸세요(층 높이 0.2mm 기준). 여러 색 프린터는 3MF로 받으면 색이 나뉘어 있어요.',
+                'Plate ' + sh.outerW.toFixed(1) + ' × ' + sh.outerH.toFixed(1) + ' mm. For a single-color printer: in the slicer, add a pause before the layer at ' +
+                p.baseThick.toFixed(1) + ' mm (where the lines start) and swap to the line color when it stops (0.2 mm layers). Multi-color printers: the 3MF keeps the two colors apart.');
+        }
+
+        // ================= 받기 =================
+        function buildFused(p, track) {
+            const shapes = shapeCache && !shapeCache.shapes.tooSmall && !shapeCache.shapes.empty ? shapeCache.shapes : null;
+            if (!shapes || !shapes.baseXS) return null;
+            const idToColor = new Map();
+            const base = track(ManifoldCore.extrudeXS(shapes.baseXS, p.baseThick));
+            idToColor.set(base.originalID(), p.colBase);
+            let fused = base;
+            if (shapes.blackXS) {
+                const raw = track(ManifoldCore.extrudeXS(shapes.blackXS, p.lineH));
+                idToColor.set(raw.originalID(), p.colLine);
+                const lines = track(ManifoldCore.translateY(raw, p.baseThick));
+                fused = track(ManifoldCore.union(base, lines));
+            }
+            return { fused: fused, idToColor: idToColor };
+        }
+        function exportWith(kind) {
+            if (updateTimer) { clearTimeout(updateTimer); runUpdate(); }
+            const p = readParams();
+            const scratch = [];
+            const track = function (m) { scratch.push(m); return m; };
+            const cleanup = function () { scratch.forEach(function (m) { if (m && typeof m.delete === 'function') m.delete(); }); };
+            let result;
+            try { result = buildFused(p, track); }
+            catch (err) { console.error(kind + ' 생성 실패:', err); cleanup(); return; }
+            if (!result) { cleanup(); return; }
+            const mesh = ManifoldCore.toThreeMesh(result.fused, result.idToColor);
+            cleanup();
+            const group = new THREE.Group();
+            group.add(mesh);
+            const base = (srcName || '').replace(/[\\/:*?"<>|]/g, '').slice(0, 20);
+            const name = LangCore.pick((base ? base + '_' : '') + 'SVG색칠공부판', (base ? base + '_' : '') + 'svg_coloring_plate');
+            if (kind === 'STL') ParametricCore.exportSTL(group, name + '.stl');
+            else ThreeMFCore.export3MF(group, name + '.3mf');
+            mesh.geometry.dispose();
+            (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach(function (m) { m.dispose(); });
+        }
+        function downloadSTL() { exportWith('STL'); }
+        function download3MF() { exportWith('3MF'); }
+
+        // ================= 초기화 =================
+        shell.resetBtn.onclick = function () {
+            ['lineW', 'thicken', 'lineH', 'plateSize', 'gap', 'frameW', 'cornerR', 'baseThick', 'colBase', 'colLine'].forEach(function (id) {
+                document.getElementById(id).value = DEFAULTS[id];
+                document.getElementById(id).dispatchEvent(new Event('input'));
+            });
+            document.getElementById('frameOn').checked = DEFAULTS.frameOn;
+            currentLineMode = DEFAULTS.lineMode;
+            currentPlateShape = DEFAULTS.plateShape;
+            syncPlateShape();
+            document.getElementById('sampleSelect').value = DEFAULTS.sample;
+            ParametricCore.resetCameraTo(camera, controls, ParametricCore.DEFAULT_CAMERA_PRESETS.TOP);
+            loadSample(DEFAULTS.sample);
+        };
+
+        window.scheduleUpdate = scheduleUpdate;
+        window.downloadSTL = downloadSTL;
+        window.download3MF = download3MF;
+        window.__getPreviewGroup = function () { return currentGroup; };
+        // 시험용: 바깥에서 SVG를 넣고, 받을 입체를 꺼내 검사할 때만 쓴다.
+        window.__loadSVGText = function (text, name) { return loadSVGText(text, name); };
+        window.__setSelected = function (keys) { selected = new Set(keys); renderChips(); scheduleUpdate('mask', 0); };
+        window.__setLineMode = function (m) { currentLineMode = m; syncLineMode(); scheduleUpdate('field', 0); };
+        window.__setPlateShape = function (m) { currentPlateShape = m; syncPlateShape(); scheduleUpdate('field', 0); };
+        window.__buildExportMesh = function () {
+            if (updateTimer) { clearTimeout(updateTimer); runUpdate(); }
+            const scratch = [];
+            const r = buildFused(readParams(), function (m) { scratch.push(m); return m; });
+            if (!r) return null;
+            const mesh = ManifoldCore.toThreeMesh(r.fused, r.idToColor);
+            scratch.forEach(function (m) { m.delete(); });
+            return mesh;
+        };
+        window.__info = function () {
+            return lastInfo && { ms: lastInfo.ms, empty: lastInfo.empty, tooSmall: lastInfo.tooSmall,
+                colors: svgState && svgState.colors.map(function (c) { return c.key; }), selected: Array.from(selected),
+                paints: svgState && svgState.paints.length, thinPct: lastInfo.shapes && lastInfo.shapes.thinPct,
+                lineWidthMM: lastInfo.shapes && lastInfo.shapes.lineWidthMM, warn: svgState && svgState.warn,
+                outer: lastInfo.shapes && [lastInfo.shapes.outerW, lastInfo.shapes.outerH] };
+        };
+
+        async function main() {
+            syncLineMode();
+            syncPlateShape();
+            await ManifoldCore.ready;
+            manifoldReady = true;
+            loadSample(DEFAULTS.sample);
+        }
+        main();
+    </script>
+<!-- 방문 집계(Cloudflare Web Analytics, 쿠키·개인 추적 없음) — 실제 사이트(easy3d.web.app)에서만 -->
+<script>if(location.hostname==='easy3d.web.app'){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "f1763eddb5244b76a2859b8f83f56b5c"}');document.body.appendChild(s);}</script>
+</body>
+</html>

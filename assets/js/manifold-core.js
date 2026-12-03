@@ -136,9 +136,10 @@ window.ManifoldCore = (function () {
     // 달리, 결과를 곧바로 offset()/add()/subtract() 같은 2D 연산에 먼저 쓴 뒤(예: 갤러리5의
     // 글자 외곽선/테두리 링처럼 폰트 윤곽선 자체를 부풀리거나 서로 합치는 경우) 원하는 시점에
     // extrudeXS()로 나중에 압출하고 싶을 때 쓴다.
-    function contoursToXS(contours) {
+    // fillRule(선택): 'NonZero'(기본) | 'EvenOdd' | 'Positive' | 'Negative' — 갤러리11이 SVG의 fill-rule을 따를 때 쓴다.
+    function contoursToXS(contours, fillRule) {
         if (!contours || !contours.length) return null;
-        return new CrossSection(contours, 'NonZero');
+        return new CrossSection(contours, fillRule || 'NonZero');
     }
 
     // 이미 만들어진(2D 연산을 거쳤을 수도 있는) CrossSection을 압출한다. extrudeContours와

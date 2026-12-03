@@ -18,6 +18,8 @@
     <script src="../assets/js/lang-core.js"></script>
     <script src="../assets/js/core.js"></script>
     <script src="../assets/js/threemf-core.js"></script>
+    <script src="../assets/js/font-core.js"></script>     <!-- MagnetCore가 FontCore.isPointInPolygon을 쓴다(글씨체 기능은 안 씀) -->
+    <script src="../assets/js/magnet-core.js"></script>
     <script type="module" src="../assets/js/manifold-core.js"></script>
     <style>
         .color-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
@@ -134,6 +136,8 @@
             lineMode: 'keep', lineW: 1.2, thicken: 0, lineH: 1.2,
             plateShape: 'rect', plateSize: 120, gap: 3, frameOn: true, frameW: 2, cornerR: 4,
             baseThick: 2.0,
+            // 자석 홈(assets/js/magnet-core.js, 갤러리9와 같음): 기본은 끔. 켜면 바닥판이 홈보다 얇을 때 두께를 올린다.
+            magnetOn: false, magnetMode: 'open', magnetCount: 4,
             colBase: '#ffffff', colLine: '#000000'
         };
         const MIN_LINE_W = 0.8; // mm — 노즐 0.4mm 기준 두 줄. 이보다 얇은 선은 출력이 잘 안 된다.
@@ -189,6 +193,29 @@
             <div class="control-group"><label><span data-i18n-en="Base thickness">바닥판 두께</span>: <span id="valBaseThick">2.0</span>mm</label><input type="range" id="baseThick" min="1" max="5" step="0.2" value="2.0" oninput="scheduleUpdate('mesh')"></div>
             <div class="color-row"><span data-i18n-en="Base color">바닥판 색</span><input type="color" id="colBase" value="#ffffff" oninput="scheduleUpdate('color')"></div>
             <p class="fmt-hint" id="plateNote"></p>
+
+            <div class="section-label" data-i18n-en="5. Magnet pockets">5. 자석 홈</div>
+            <div class="check-row"><input type="checkbox" id="magnetOn"><label for="magnetOn" data-i18n-en="Add magnet pockets (6×2 mm)">자석 홈 사용 (6×2mm)</label></div>
+            <!-- 켤 때만 보인다. 자석 자리는 바닥판 안쪽에 자동으로 놓는다(갤러리9와 같음). -->
+            <div id="magnetDetails" hidden>
+                <span class="align-label" data-i18n-en="Pocket type">홈 방식</span>
+                <div class="align-row" id="magnetModeRow">
+                    <button type="button" data-mode="open" data-i18n-en="Open (back)">열린 홈(뒷면)</button>
+                    <button type="button" data-mode="hidden" data-i18n-en="Hidden (insert while printing)">숨긴 홈(출력 중)</button>
+                </div>
+                <span class="align-label" data-i18n-en="Number of magnets">개수</span>
+                <div class="align-row" id="magnetCountRow" style="gap:4px">
+                    <button type="button" data-count="1">1</button>
+                    <button type="button" data-count="2">2</button>
+                    <button type="button" data-count="3">3</button>
+                    <button type="button" data-count="4">4</button>
+                    <button type="button" data-count="5">5</button>
+                    <button type="button" data-count="6">6</button>
+                    <button type="button" data-count="7">7</button>
+                    <button type="button" data-count="8">8</button>
+                </div>
+                <p class="fmt-hint" id="magnetNote"></p>
+            </div>
         `;
 
         ParametricCore.enhanceRangeInputs(shell.controlsBodyEl);
@@ -723,6 +750,62 @@
         }
 
         // ================= 판 모양(mm) =================
+        // ================= 자석 홈 =================
+        // 켤 때만 홈 방식·개수를 보인다. 바닥판(기본 2mm)이 홈에 필요한 두께보다 얇으면 켤 때·방식을 바꿀 때 두께를 올린다
+        // (열린 홈 2.8mm, 숨긴 홈 3.0mm — MagnetCore.spec). 그 뒤 손으로 다시 얇게 하면 홈을 만들지 않고 안내만 한다.
+        let currentMagnetMode = DEFAULTS.magnetMode;
+        let currentMagnetCount = DEFAULTS.magnetCount;
+        let magnetRaisedTo = null; // 자석 때문에 바닥판 두께를 올린 값(안내 글에 쓴다)
+        function syncMagnetUI() {
+            document.getElementById('magnetDetails').hidden = !document.getElementById('magnetOn').checked;
+            document.querySelectorAll('#magnetModeRow button').forEach(function (b) { b.classList.toggle('active', b.dataset.mode === currentMagnetMode); });
+            document.querySelectorAll('#magnetCountRow button').forEach(function (b) { b.classList.toggle('active', +b.dataset.count === currentMagnetCount); });
+        }
+        function fitBaseForMagnet() {
+            if (!document.getElementById('magnetOn').checked) return;
+            const need = MagnetCore.spec(currentMagnetMode, 0).needBase;
+            const el = document.getElementById('baseThick');
+            if (parseFloat(el.value) < need - 1e-6) { el.value = need; magnetRaisedTo = need; el.dispatchEvent(new Event('input')); }
+        }
+        document.getElementById('magnetOn').addEventListener('change', function () { syncMagnetUI(); fitBaseForMagnet(); scheduleUpdate('mesh'); });
+        document.querySelectorAll('#magnetModeRow button').forEach(function (b) {
+            b.addEventListener('click', function () { currentMagnetMode = b.dataset.mode; syncMagnetUI(); fitBaseForMagnet(); scheduleUpdate('mesh'); });
+        });
+        document.querySelectorAll('#magnetCountRow button').forEach(function (b) {
+            b.addEventListener('click', function () { currentMagnetCount = +b.dataset.count; syncMagnetUI(); scheduleUpdate('mesh'); });
+        });
+        window.addEventListener('langchange', function () { scheduleUpdate('mesh'); }); // 자석 안내 글을 고른 말로
+        // 자석 자리: 바닥판 모양이 같으면(shapeCache) 개수가 바뀔 때만 다시 고른다.
+        function magnetPointsFor(p) {
+            if (!p.magnetOn || !shapeCache || !shapeCache.shapes.baseXS) return [];
+            if (!shapeCache.magnet || shapeCache.magnet.count !== p.magnetCount) {
+                shapeCache.magnet = { count: p.magnetCount,
+                    pts: MagnetCore.placePoints(shapeCache.shapes.baseXS, [], p.magnetCount, MagnetCore.spec('open', 0).r) };
+            }
+            return shapeCache.magnet.pts;
+        }
+        // 자석 홈 입체(갤러리9 magnetCut과 같음): 바닥판이 얇으면 만들지 않고 알린다.
+        function magnetCut(p, track) {
+            const noteEl = document.getElementById('magnetNote');
+            if (!p.magnetOn) { noteEl.textContent = ''; return null; }
+            const sp = MagnetCore.spec(p.magnetMode, p.baseThick);
+            const pts = magnetPointsFor(p);
+            const parts = [];
+            if (magnetRaisedTo !== null && Math.abs(p.baseThick - magnetRaisedTo) < 1e-6) {
+                parts.push(LangCore.pick('홈이 들어가게 바닥판 두께를 ' + magnetRaisedTo.toFixed(1) + 'mm로 올렸어요(자석을 꺼도 두께는 그대로예요).',
+                    'The base was raised to ' + magnetRaisedTo.toFixed(1) + ' mm to fit the pockets (it stays there if you turn magnets off).'));
+            }
+            parts.push(MagnetCore.note(p.magnetMode, sp, pts.length, p.magnetCount, LangCore.pick));
+            // 한 색 프린터로 선 색을 바꿔 출력하면 바닥판 두께 높이에서도 멈춘다 → 숨긴 홈이면 일시정지가 두 번
+            if (p.magnetMode === 'hidden' && sp.ok && pts.length) {
+                parts.push(LangCore.pick('선 색을 바꿔 출력한다면 ' + p.baseThick.toFixed(1) + 'mm에서 한 번 더 멈춰요 — 일시정지를 두 번 넣으세요(' + sp.pauseZ.toFixed(1) + 'mm 자석, ' + p.baseThick.toFixed(1) + 'mm 선 색).',
+                    'If you also swap to the line color, add a second pause at ' + p.baseThick.toFixed(1) + ' mm (' + sp.pauseZ.toFixed(1) + ' mm magnets, ' + p.baseThick.toFixed(1) + ' mm line color).'));
+            }
+            noteEl.textContent = parts.filter(Boolean).join(' ');
+            if (!sp.ok || !pts.length) return null;
+            return MagnetCore.pocketSolid(pts, sp, track);
+        }
+
         function readParams() {
             const num = function (id) { return parseFloat(document.getElementById(id).value); };
             return {
@@ -730,6 +813,7 @@
                 plateShape: currentPlateShape, plateSize: num('plateSize'), gap: num('gap'), frameOn: document.getElementById('frameOn').checked,
                 frameW: Math.max(MIN_LINE_W, num('frameW')), cornerR: num('cornerR'),
                 baseThick: num('baseThick'),
+                magnetOn: document.getElementById('magnetOn').checked, magnetMode: currentMagnetMode, magnetCount: currentMagnetCount,
                 colBase: document.getElementById('colBase').value, colLine: document.getElementById('colLine').value
             };
         }
@@ -926,6 +1010,7 @@
             currentGroup = new THREE.Group();
             const owned = [];
             const own = function (m) { owned.push(m); return m; };
+            const magnet = magnetCut(p, own);
             [
                 { name: 'base', xs: shapes.baseXS, h: p.baseThick, y: 0, color: p.colBase },
                 { name: 'line', xs: shapes.blackXS, h: p.lineH, y: p.baseThick, color: p.colLine }
@@ -934,11 +1019,20 @@
                 let solid = own(ManifoldCore.extrudeXS(def.xs, def.h));
                 const id = solid.originalID();
                 if (def.y) solid = own(ManifoldCore.translateY(solid, def.y));
-                const mesh = ManifoldCore.toThreeMesh(solid, new Map([[id, def.color]]), def.color, { roughness: 0.5, metalness: 0.05 });
+                const colors = new Map([[id, def.color]]);
+                if (def.name === 'base' && magnet) {
+                    magnet.ids.forEach(function (mid) { colors.set(mid, def.color); });
+                    solid = own(ManifoldCore.subtract(solid, magnet.solid));
+                }
+                const mesh = ManifoldCore.toThreeMesh(solid, colors, def.color, { roughness: 0.5, metalness: 0.05 });
                 mesh.userData.layerName = def.name;
                 currentMeshes[def.name] = mesh;
                 currentGroup.add(mesh);
             });
+            // 숨긴 홈은 판 속이라 안 보이므로 미리보기에만 자리를 색으로 표시(받는 파일에는 안 들어감)
+            if (magnet && p.magnetMode === 'hidden') {
+                MagnetCore.previewMarkers(magnetPointsFor(p), MagnetCore.spec(p.magnetMode, p.baseThick)).forEach(function (m) { currentGroup.add(m); });
+            }
             owned.forEach(function (m) { m.delete(); });
             scene.add(currentGroup);
             ParametricCore.updateDimensionOverlay(scene, currentGroup);
@@ -997,7 +1091,7 @@
             svgNote.classList.toggle('warn', msgs.length > 0);
             thinNote.textContent = '';
             thinNote.classList.remove('warn');
-            if (!lastInfo || lastInfo.empty || lastInfo.tooSmall) { plateNote.textContent = ''; return; }
+            if (!lastInfo || lastInfo.empty || lastInfo.tooSmall) { plateNote.textContent = ''; document.getElementById('magnetNote').textContent = ''; return; }
             const p = lastInfo.p, sh = lastInfo.shapes;
             if (sh.thinPct >= 2) {
                 thinNote.classList.add('warn');
@@ -1024,6 +1118,11 @@
                 idToColor.set(raw.originalID(), p.colLine);
                 const lines = track(ManifoldCore.translateY(raw, p.baseThick));
                 fused = track(ManifoldCore.union(base, lines));
+            }
+            const magnet = magnetCut(p, track);
+            if (magnet) {
+                magnet.ids.forEach(function (id) { idToColor.set(id, p.colBase); });
+                fused = track(ManifoldCore.subtract(fused, magnet.solid));
             }
             return { fused: fused, idToColor: idToColor };
         }
@@ -1061,6 +1160,10 @@
             currentLineMode = DEFAULTS.lineMode;
             currentPlateShape = DEFAULTS.plateShape;
             syncPlateShape();
+            document.getElementById('magnetOn').checked = DEFAULTS.magnetOn;
+            currentMagnetMode = DEFAULTS.magnetMode;
+            currentMagnetCount = DEFAULTS.magnetCount;
+            syncMagnetUI();
             document.getElementById('sampleSelect').value = DEFAULTS.sample;
             ParametricCore.resetCameraTo(camera, controls, ParametricCore.DEFAULT_CAMERA_PRESETS.TOP);
             loadSample(DEFAULTS.sample);
@@ -1075,6 +1178,7 @@
         window.__setSelected = function (keys) { selected = new Set(keys); renderChips(); scheduleUpdate('mask', 0); };
         window.__setLineMode = function (m) { currentLineMode = m; syncLineMode(); scheduleUpdate('field', 0); };
         window.__setPlateShape = function (m) { currentPlateShape = m; syncPlateShape(); scheduleUpdate('field', 0); };
+        window.__magnetPoints = function () { return magnetPointsFor(readParams()); };
         window.__buildExportMesh = function () {
             if (updateTimer) { clearTimeout(updateTimer); runUpdate(); }
             const scratch = [];
@@ -1095,6 +1199,8 @@
         async function main() {
             syncLineMode();
             syncPlateShape();
+            document.getElementById('magnetOn').checked = DEFAULTS.magnetOn;
+            syncMagnetUI();
             await ManifoldCore.ready;
             manifoldReady = true;
             loadSample(DEFAULTS.sample);

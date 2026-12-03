@@ -1077,17 +1077,11 @@
         // 그림 따라 바닥판: 선을 pad만큼 부풀려 속을 메운다. 해·땅 선처럼 떨어진 조각이 있어 판이 여러 덩어리가 되면,
         // C만큼 더 부풀렸다가 C만큼 줄여(닫기) 틈을 메우고, C를 키워 가며 한 덩어리가 될 때까지 한다.
         // 그래도 떨어져 있으면(그림 조각이 아주 멀리 있을 때) 전체를 감싸는 볼록 껍질로 한다.
-        // 여백이 2mm 아래면 판이 선 하나하나를 바짝 감싸 선 사이마다 홈이 생겼다(2026-12-03 선생님 보고, 2mm 모양이 마음에 듦)
-        // → pad가 OUTLINE_MIN_REACH보다 작으면 그만큼 닫아서(그 거리까지 부풀렸다 줄임) 2mm일 때처럼 이어지게 한다.
-        // 2mm 이상은 전과 똑같다(갤러리11과 같음).
-        const OUTLINE_MIN_REACH = 2; // mm
-        const OUTLINE_CLOSE_STEPS = [3, 6, 12, 24];
+        const OUTLINE_CLOSE_STEPS = [0, 3, 6, 12, 24];
         function outlinePlate(linesXS, pad, track) {
-            const C0 = Math.max(0, OUTLINE_MIN_REACH - pad);
-            const steps = [C0].concat(OUTLINE_CLOSE_STEPS.filter(function (c) { return c > C0; }));
             let res = null;
-            for (let i = 0; i < steps.length; i++) {
-                const C = steps[i];
+            for (let i = 0; i < OUTLINE_CLOSE_STEPS.length; i++) {
+                const C = OUTLINE_CLOSE_STEPS[i];
                 let g = fillHoles(track(linesXS.offset(pad + C, 'Round', 2, roundSegs(pad + C))), track);
                 if (C > 0) g = fillHoles(track(g.xs.offset(-C, 'Round', 2, roundSegs(C))), track);
                 res = g;

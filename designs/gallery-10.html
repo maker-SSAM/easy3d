@@ -118,7 +118,7 @@
             sens: 5, speck: 2,
             // 판·선 기본값 = 갤러리11과 같은 선생님 값(2026-12-03): 선 두께 1·선 높이 0.8, 그림 따라 판 70mm·여백 2, 바닥판 3mm, 자석 열린 홈 1개
             lineMode: 'even', keepFill: true, lineW: 1.0, lineH: 0.8,
-            plateShape: 'outline', plateSize: 70, gap: 2, frameOn: true, frameW: 2, cornerR: 4,
+            plateShape: 'outline', plateSize: 70, gap: 2, frameOn: false, frameW: 2, cornerR: 4,
             baseThick: 3.0,
             // 자석 홈(assets/js/magnet-core.js, 갤러리9와 같음): 기본 켬·열린 홈 1개. 켜면 바닥판이 홈보다 얇을 때 두께를 올린다.
             magnetOn: true, magnetMode: 'open', magnetCount: 1,
@@ -179,7 +179,7 @@
             </div>
             <div class="control-group"><label><span data-i18n-en="Plate size (long side)">판 크기(긴 쪽)</span>: <span id="valPlateSize">70</span>mm</label><input type="range" id="plateSize" min="50" max="200" step="5" value="70" oninput="scheduleUpdate('field')"></div>
             <div class="control-group"><label><span data-i18n-en="Margin around the picture">그림 둘레 여백</span>: <span id="valGap">2</span>mm</label><input type="range" id="gap" min="0" max="15" step="0.5" value="2" oninput="scheduleUpdate('field')"></div>
-            <div class="check-row"><input type="checkbox" id="frameOn" checked onchange="scheduleUpdate('field')"><label for="frameOn" data-i18n-en="Frame (closes cells at the edge)">테두리(가장자리 칸을 닫아 줘요)</label></div>
+            <div class="check-row"><input type="checkbox" id="frameOn" onchange="scheduleUpdate('field')"><label for="frameOn" data-i18n-en="Frame (closes cells at the edge)">테두리(가장자리 칸을 닫아 줘요)</label></div>
             <div class="control-group"><label><span data-i18n-en="Frame width">테두리 두께</span>: <span id="valFrameW">2</span>mm</label><input type="range" id="frameW" min="${MIN_LINE_W}" max="6" step="0.1" value="2" oninput="scheduleUpdate('field')"></div>
             <div class="control-group" id="cornerRow"><label><span data-i18n-en="Corner radius">모서리 둥글기</span>: <span id="valCornerR">4</span>mm</label><input type="range" id="cornerR" min="0" max="20" step="0.5" value="4" oninput="scheduleUpdate('field')"></div>
             <div class="control-group"><label><span data-i18n-en="Base thickness">바닥판 두께</span>: <span id="valBaseThick">3.0</span>mm</label><input type="range" id="baseThick" min="1" max="5" step="0.2" value="3.0" oninput="scheduleUpdate('mesh')"></div>

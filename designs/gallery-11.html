@@ -787,7 +787,10 @@
             if (linesXS.isEmpty()) return { empty: true };
             // 0.8mm보다 가는 곳: 0.4mm 줄였다 다시 키워 사라지는 넓이(%)
             const area = linesXS.area();
-            const opened = track(track(linesXS.offset(-MIN_LINE_W / 2, 'Round', 2, 32)).offset(MIN_LINE_W / 2, 'Round', 2, 32));
+            // 딱 0.8mm 선은 0.4mm씩 깎으면 두께 0이 되어 '가는 선'으로 잘못 세졌다(2026-12-03, 같은 두께 0.8mm에서 60%).
+            // 0.05mm 여유를 둬 0.75mm 이상은 통과시킨다.
+            const THIN_R = (MIN_LINE_W - 0.05) / 2;
+            const opened = track(track(linesXS.offset(-THIN_R, 'Round', 2, 32)).offset(THIN_R, 'Round', 2, 32));
             const thinPct = area > 0 ? Math.max(0, (area - opened.area()) / area * 100) : 0;
             const lb = linesXS.bounds();
             const drawW = lb.max[0] - lb.min[0], drawH = lb.max[1] - lb.min[1];

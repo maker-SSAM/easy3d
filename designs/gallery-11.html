@@ -822,8 +822,11 @@
             const outers = xs.toPolygons().filter(function (poly) { return signedArea(poly) > 0; });
             return { xs: outers.length ? track(ManifoldCore.contoursToXS(outers)) : xs, pieces: outers.length };
         }
-        // 그림 따라 바닥판(갤러리10과 같음): 선을 pad만큼 부풀려 속을 메우고, 떨어진 조각이 있으면 닫기로 잇는다.
-        const OUTLINE_CLOSE_STEPS = [0, 3, 6, 12, 24];
+        // 그림 따라 바닥판: 선을 pad만큼 부풀려 속을 메우고, 늘 C만큼 더 부풀렸다 줄여(닫기) 매끈하게 한다.
+        // 갤러리10은 C=0부터 시작해, 여백이 작으면(2mm 아래) 판이 선 하나하나를 바짝 감싸 선 사이마다 깊은 홈이 생겼다
+        // (2026-12-03 선생님 보고). 그래서 여기서는 3mm부터: 6mm보다 좁은 틈·홈은 판으로 메운다.
+        // 떨어진 조각이 있어 판이 여러 덩어리면 C를 키워 가며 잇는다.
+        const OUTLINE_CLOSE_STEPS = [3, 6, 12, 24];
         function outlinePlate(linesXS, pad, track) {
             let res = null;
             for (let i = 0; i < OUTLINE_CLOSE_STEPS.length; i++) {
